@@ -21,3 +21,6 @@ __pycache__/
 *.jks
 *.keystore
 .DS_Store
+*.mp3
+/server/songs/
+preview-output/

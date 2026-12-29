@@ -1,11 +1,41 @@
-# Build and emulator checks
+# Build and device checks
 
-[Verify MelodyNest](https://github.com/Ke1no/MelodyNest/actions/workflows/verify.yml) builds the debug APK and runs the JVM tests with JDK 17. [CatalogTest](../app/src/test/java/com/keino/minispotify/CatalogTest.kt) checks track IDs, album references and the conversion between a track and a stored favorite.
+Run from the project root with JDK 17 or 21 and Android SDK 35. On Windows use `.\gradlew.bat` in place of `./gradlew`.
 
 ```sh
-./gradlew assembleDebug testDebugUnitTest
+./gradlew :app:assembleDebug :app:testDebugUnitTest :server:test :app:lintDebug :app:assembleDebugAndroidTest
 ```
 
-The [Android preview workflow](https://github.com/Ke1no/MelodyNest/actions/workflows/capture-preview.yml) starts an API 35 emulator. The [capture script](../scripts/capture_preview.py) installs the APK, launches the app, checks the feed and Favorites labels and saves a screenshot. The [README image](assets/melodynest-feed.png) comes from [this emulator run](https://github.com/Ke1no/MelodyNest/actions/runs/40437934443).
+The local tests validate the bundled tracks, malformed server responses, album ID matching, shared favorites across shelves, audio URL rules and seek boundaries. Ktor tests check the entire catalog and ranged reads using temporary test bytes. No course audio is required for these checks.
 
-The emulator check covers startup and feed visibility. Playback, navigation and favorites persistence across app restarts require separate device testing.
+## Emulator
+
+With one Android emulator running, use the following commands to install both debug packages and run tests. If several devices are connected, pass `-s SERIAL` to each adb command after `adb`.
+
+```sh
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+adb shell am instrument -w com.keino.minispotify.test/androidx.test.runner.AndroidJUnitRunner
+```
+
+The standard suite exercises playback and replay using the bundled sample, navigation from a saved album, and a v1 to v2 Room migration in a separate test database.
+
+To also verify the local course audio, start [Ktor](AUDIO.md) with all 15 files available and run the opt-in suite.
+
+```sh
+adb shell am instrument -w -e course true com.keino.minispotify.test/androidx.test.runner.AndroidJUnitRunner
+```
+
+The extra test checks that each song loads, reports its expected duration, starts playing and continues after a seek to the midpoint. The duration assertions use the local course recordings. Update the metadata when substituting files of different lengths.
+
+## Manual checks
+
+| Interaction | Expected result |
+| --- | --- |
+| Open Still Fantasy from Top mixes and save it, then open it from Made for you | Both entries have the same filled heart. Only one album appears in Favorites. |
+| Save a track, remove its album, close and reopen the app | The saved track remains in Favorites. |
+| Start a track and move between tabs | A single player stays above the navigation bar. The current track stays highlighted. |
+| Pause and drag the slider, resume and rotate the device | The player keeps the chosen position. In landscape, the album header and tracks appear side by side. |
+| Press Home and open the app again | Playback is paused. Close removes the bar and the selected row highlight. |
+| Stop Ktor and open a saved course album, then restart Ktor | The header and favorite control remain visible. Try again loads the tracks. |
+| Launch without Ktor | The bundled demo opens. The refresh button reconnects to Ktor when available. |

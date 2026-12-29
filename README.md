@@ -2,31 +2,26 @@
 
 [![Verify MelodyNest](https://github.com/Ke1no/MelodyNest/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/Ke1no/MelodyNest/actions/workflows/verify.yml)
 
-MelodyNest is an Android music player built with **Kotlin, Jetpack Compose, Room and Media3**. Browse albums, save tracks and control playback from a mini-player that stays visible across screens.
+MelodyNest is a Kotlin Android music player with a local Ktor catalog. Browse album shelves, open a track list and save albums or individual tracks. The same Media3 player stays available across Feed, Albums and Favorites.
 
-The app opens with an offline catalog. Select **Morning Notes**, add it to **Favorites** and switch tabs to see how the player and library share state. All three sample tracks use the same four-second [demo tone](docs/AUDIO.md).
-
-[Architecture](docs/ARCHITECTURE.md) · [Build and emulator checks](docs/VALIDATION.md) · [Mock API](mock-api/README.md)
+[Windows 中文启动说明](START-HERE.md) · [Architecture](docs/ARCHITECTURE.md) · [Verification](docs/VALIDATION.md) · [Audio setup](docs/AUDIO.md)
 
 <p align="center">
-  <img src="docs/assets/melodynest-feed.png" width="320" alt="MelodyNest on an Android emulator with track cards, favorite buttons and a mini-player above the tab bar">
+  <img src="docs/assets/melodynest-feed.png" width="300" alt="MelodyNest offline feed on Android with two album covers, three sample tracks and a paused mini-player">
 </p>
 
-## How it works
+## Run the app
 
-- **Playback.** One ViewModel owns the Media3 player across Feed, Albums and Favorites. Playback pauses when the activity stops.
-- **Favorites.** Room stores track metadata locally. Compose observes changes through Kotlin Flow so the library stays in sync across screens.
-- **Catalog refresh.** Retrofit fetches tracks and albums from an optional local API. The repository checks IDs and album references before replacing the current catalog.
+Open the repository root in Android Studio with JDK 17 or 21, Android SDK 35 and Build Tools 35.0.0. Run **app** on an API 26+ Android emulator. The bundled demo works offline. Its three sample entries use the same short audio clip.
 
-<details>
-<summary>Run and test in Android Studio</summary>
+For the local library, set up [your audio folder](docs/AUDIO.md) and start the server. On Windows double-click [Start-Server.cmd](Start-Server.cmd). On macOS or Linux run `./gradlew :server:run`. The debug build loads the catalog on launch. Tap Refresh on Feed if the server starts later.
 
-Open the repository root with JDK 17, Android SDK Platform 35 and Build Tools 35.0.0. Sync Gradle and run the `app` module on an API 26+ emulator or device. The bundled catalog works without a server.
+The server listens on `127.0.0.1:18080`. Debug builds use the emulator's `10.0.2.2` host alias. The optional [JSON mock API](mock-api/README.md) is independent of Ktor.
+
+## Build and check
 
 ```sh
-./gradlew assembleDebug testDebugUnitTest
+./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug :server:test
 ```
 
-On Windows, use `.\gradlew.bat`. The [build workflow](https://github.com/Ke1no/MelodyNest/actions/workflows/verify.yml) attaches a debug APK to successful runs. To test **Refresh mock API**, start the [local server](mock-api/README.md) first.
-
-</details>
+On Windows use `.\gradlew.bat`. The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`.
