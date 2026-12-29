@@ -7,7 +7,7 @@ MelodyNest is a Kotlin Android music player with a local Ktor catalog. Browse al
 [Windows 中文启动说明](START-HERE.md) · [Architecture](docs/ARCHITECTURE.md) · [Verification](docs/VALIDATION.md) · [Audio setup](docs/AUDIO.md)
 
 <p align="center">
-  <img src="docs/assets/melodynest-feed.png" width="300" alt="MelodyNest offline feed on Android with two album covers, three sample tracks and a paused mini-player">
+  <img src="docs/assets/melodynest-albums.png" width="300" alt="MelodyNest Albums tab showing Hexagonal, Still Fantasy, Dangerous and Kite from a local library, with 听妈妈的话 by Jay Chou paused in the mini-player">
 </p>
 
 ## Run the app
