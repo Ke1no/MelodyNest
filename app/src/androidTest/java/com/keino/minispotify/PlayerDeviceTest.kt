@@ -1,7 +1,7 @@
 package com.keino.minispotify
 
 import androidx.test.platform.app.InstrumentationRegistry
-import com.keino.minispotify.data.DemoCatalog
+import com.keino.minispotify.data.playerSample
 import com.keino.minispotify.playback.PlaybackManager
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.first
@@ -12,11 +12,10 @@ class PlayerDeviceTest {
     @Test fun playPauseSeekSwitchReplayAndClear() = runBlocking {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val player = withContext(Dispatchers.Main) { PlaybackManager(context) }
-        val album = DemoCatalog.albums.first()
-        val tracks = DemoCatalog.tracks
+        val tracks = listOf(playerSample, playerSample.copy(id = "another-sample"))
         try {
             withTimeout(20_000) {
-                withContext(Dispatchers.Main) { player.play(tracks[0], album) }
+                withContext(Dispatchers.Main) { player.play(tracks[0], null) }
                 val playing = player.status.first { it.playing && it.positionMs > 0 }
                 assertTrue(playing.durationMs in 3900..4100)
                 withContext(Dispatchers.Main) { player.pause() }
@@ -26,7 +25,7 @@ class PlayerDeviceTest {
                 assertFalse(paused.playing)
                 withContext(Dispatchers.Main) { player.toggle() }
                 player.status.first { it.playing && it.positionMs > 2100 }
-                withContext(Dispatchers.Main) { player.play(tracks[1], album) }
+                withContext(Dispatchers.Main) { player.play(tracks[1], null) }
                 player.status.first { it.playing && it.track == tracks[1] }
                 player.status.first { it.ended }
                 withContext(Dispatchers.Main) { player.toggle() }

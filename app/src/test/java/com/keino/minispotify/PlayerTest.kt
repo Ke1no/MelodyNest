@@ -8,7 +8,7 @@ import org.junit.Test
 
 class PlayerTest {
     @Test fun onlyLocalCourseHttpIsAllowedInDebug() {
-        val demo = DemoCatalog.tracks.first()
+        val demo = playerSample
         val course = demo.copy(albumId = "course-1", audioUrl = "${COURSE_URL}songs/test.mp3")
         assertTrue(allowedAudio(demo, false))
         assertTrue(allowedAudio(demo.copy(audioUrl = "https://example.com/song.mp3"), false))

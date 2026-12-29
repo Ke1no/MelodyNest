@@ -6,6 +6,16 @@ plugins {
     id("com.google.devtools.ksp")
     id("com.google.dagger.hilt.android")
 }
+
+// Share the two course metadata files with Ktor, never its audio directory.
+val bundledCatalogDir = layout.buildDirectory.dir("generated/bundledCatalog")
+val syncBundledCatalog by tasks.registering(Sync::class) {
+    from(rootProject.file("server/src/main/resources")) {
+        include("feed.json", "playlists.json")
+    }
+    into(bundledCatalogDir)
+}
+
 android {
     namespace = "com.keino.minispotify"
     compileSdk = 35
@@ -14,8 +24,8 @@ android {
         minSdk = 26
         targetSdk = 35
         buildConfigField("int", "COURSE_PORT", providers.gradleProperty("melodyNestPort").get().toInt().toString())
-        versionCode = 2
-        versionName = "1.0"
+        versionCode = 3
+        versionName = "1.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     buildTypes {
@@ -24,9 +34,12 @@ android {
     }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }
+    sourceSets["main"].resources.srcDir(bundledCatalogDir)
     sourceSets["androidTest"].assets.srcDir("schemas")
     buildFeatures { compose = true; buildConfig = true }
 }
+tasks.named("preBuild") { dependsOn(syncBundledCatalog) }
+
 dependencies {
     implementation(platform("androidx.compose:compose-bom:2025.04.01"))
     implementation("androidx.activity:activity-compose:1.10.1")

@@ -30,18 +30,16 @@ data class Album(
 data class Section(val title: String, val albums: List<Album>)
 data class Catalog(val tracks: List<Track>, val albums: List<Album>)
 
-object DemoCatalog {
+// Previously saved sample albums still open, but are never part of the default library.
+internal object LegacySamples {
     val tracks = listOf(
         Track("demo-1", "focus", "Morning Notes", "Generated demo audio", 4),
         Track("demo-2", "focus", "Quiet Study", "Generated demo audio", 4),
         Track("demo-3", "break", "A Small Break", "Generated demo audio", 4)
     )
-    val albums = listOf(
-        Album("focus", "Focus Session", "Demo collection"),
-        Album("break", "Take a Break", "Demo collection")
-    )
-    val catalog = Catalog(tracks, albums)
 }
+
+val playerSample = Track("player-test", "player-test", "Speaker test", "MelodyNest", 4)
 
 fun validCatalog(tracks: List<Track>): Boolean =
     tracks.isNotEmpty() && tracks.distinctBy { it.id }.size == tracks.size && tracks.all {

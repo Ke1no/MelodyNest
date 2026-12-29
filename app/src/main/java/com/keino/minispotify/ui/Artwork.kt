@@ -1,6 +1,7 @@
 package com.keino.minispotify.ui
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
@@ -14,10 +15,12 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import com.keino.minispotify.R
 import com.keino.minispotify.data.Album
 
 @Composable
@@ -45,12 +48,23 @@ internal fun RecordIcon() {
 
 @Composable
 internal fun Artwork(album: Album?, modifier: Modifier, radius: Dp = 12.dp) {
-    val context = LocalContext.current
-    val url = album?.cover
     Box(modifier.aspectRatio(1f).clip(RoundedCornerShape(radius))) {
-        // A different sleeve for each offline album, also visible while Coil loads or fails.
+        // Use the packaged cover on every surface, including a cold start in airplane mode.
+        val cover = when (album?.courseId) {
+            1 -> R.drawable.cover_hexagonal
+            2 -> R.drawable.cover_still_fantasy
+            3 -> R.drawable.cover_dangerous
+            4 -> R.drawable.cover_kite
+            else -> null
+        }
+        if (cover != null) {
+            Image(painterResource(cover), null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
+            return@Box
+        }
         Sleeve(album?.id.orEmpty(), Modifier.matchParentSize())
+        val url = album?.cover
         if (!url.isNullOrBlank()) {
+            val context = LocalContext.current
             val request = remember(context, url) {
                 ImageRequest.Builder(context).data(url)
                     .addHeader("User-Agent", "MelodyNest/1.0 (Android course project)")

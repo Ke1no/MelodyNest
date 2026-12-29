@@ -12,12 +12,13 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 data class MusicState(
-    val catalog: Catalog = DemoCatalog.catalog,
+    val catalog: Catalog = BundledCatalog.catalog,
     val sections: List<Section> = emptyList(),
     val loading: Boolean = false,
     val mock: Boolean = false,
     val error: String? = null
 ) {
+    val bundled = sections.isEmpty() && !mock
     val albums = (sections.flatMap { it.albums } + catalog.albums).distinctBy { it.id }
 }
 
@@ -92,6 +93,12 @@ class MusicViewModel @Inject constructor(
     }
 
     fun play(track: Track, album: Album?) {
+        if (track.albumId.startsWith(COURSE_PREFIX) && mutable.value.sections.isEmpty()) {
+            val message = if (BuildConfig.DEBUG) "Start the local music server and tap Refresh to play."
+                else "This album requires the local music server in the debug app."
+            mutable.update { it.copy(error = message) }
+            return
+        }
         if (playback.value.track == track) player.toggle() else player.play(track, album)
     }
 

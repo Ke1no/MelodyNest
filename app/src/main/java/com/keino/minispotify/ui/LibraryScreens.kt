@@ -7,6 +7,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
@@ -24,6 +26,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.keino.minispotify.data.*
@@ -39,6 +42,18 @@ internal fun Feed(
     state: MusicState, library: Library, selected: String?, open: (Album) -> Unit,
     play: (Track) -> Unit, save: (Track) -> Unit
 ) {
+    if (state.bundled) {
+        AlbumGrid(state.albums, library.albumIds, open, title = "Featured albums") {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Label("Tracks", state.catalog.tracks.size, inset = 0.dp)
+            }
+            items(state.catalog.tracks, key = Track::id, span = { GridItemSpan(maxLineSpan) }) { track ->
+                TrackRow(track, selected == track.id, track.id in library.trackIds, play, save,
+                    album = state.albums.find { it.id == track.albumId }, inset = 0.dp)
+            }
+        }
+        return
+    }
     LazyColumn(contentPadding = PaddingValues(top = 12.dp, bottom = 24.dp)) {
         items(state.sections) { section ->
             Heading(section.title, Modifier.padding(horizontal = Edge))
@@ -49,18 +64,17 @@ internal fun Feed(
                 }
             }
         }
-        item {
-            Heading(if (state.mock) "From your server" else "Made for your break",
-                Modifier.padding(horizontal = Edge))
+        if (state.mock) item {
+            Heading("From your server", Modifier.padding(horizontal = Edge))
             LazyRow(contentPadding = PaddingValues(Edge, 14.dp, Edge, 24.dp),
                 horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 items(state.catalog.albums, key = Album::id) { album ->
                     AlbumCard(album, album.id in library.albumIds, Modifier.width(174.dp), open)
                 }
             }
-            Label(if (state.mock) "All tracks" else "Offline samples")
+            Label("All tracks")
         }
-        items(state.catalog.tracks, key = Track::id) { track ->
+        if (state.mock) items(state.catalog.tracks, key = Track::id) { track ->
             TrackRow(track, selected == track.id, track.id in library.trackIds, play, save,
                 album = state.catalog.albums.find { it.id == track.albumId })
         }
@@ -76,22 +90,34 @@ private fun AlbumCard(album: Album, saved: Boolean, modifier: Modifier, open: (A
                 .padding(8.dp).background(Ink.copy(alpha = .78f), CircleShape).padding(6.dp).size(16.dp),
                 tint = Mint)
         }
-        Text(album.title, Modifier.padding(top = 9.dp), fontWeight = FontWeight.SemiBold,
-            maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 16.sp)
-        Text(album.artist, fontSize = 13.sp, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(album.title, Modifier.padding(top = 8.dp), fontWeight = FontWeight.SemiBold,
+            maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 16.sp, lineHeight = 21.sp)
+        Text(album.artist, fontSize = 13.sp, lineHeight = 18.sp, color = Muted,
+            maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
 @Composable
-internal fun AlbumGrid(albums: List<Album>, saved: Set<String>, open: (Album) -> Unit) {
-    Column {
-        Heading("Albums", Modifier.padding(Edge))
-        LazyVerticalGrid(columns = GridCells.Adaptive(140.dp),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp),
-            contentPadding = PaddingValues(Edge, 0.dp, Edge, 22.dp)) {
-            items(albums, key = Album::id) { album ->
-                AlbumCard(album, album.id in saved, Modifier.fillMaxWidth(), open)
+internal fun AlbumGrid(
+    albums: List<Album>, saved: Set<String>, open: (Album) -> Unit,
+    title: String = "Albums", footer: LazyGridScope.() -> Unit = {}
+) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val phone = maxWidth < 600.dp
+        val compact = phone && maxHeight < 565.dp
+        val inset = if (compact && maxWidth >= 375.dp) 32.dp else Edge
+        Column {
+            Heading(title, Modifier.padding(horizontal = inset, vertical = if (compact) 8.dp else Edge))
+            LazyVerticalGrid(
+                columns = if (phone) GridCells.Fixed(2) else GridCells.Adaptive(140.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                contentPadding = PaddingValues(inset, 0.dp, inset, 16.dp)
+            ) {
+                items(albums, key = Album::id) { album ->
+                    AlbumCard(album, album.id in saved,
+                        Modifier.fillMaxWidth().padding(bottom = if (compact) 14.dp else 20.dp), open)
+                }
+                footer()
             }
         }
     }
@@ -216,8 +242,8 @@ private fun AlbumHeader(album: Album, compact: Boolean) {
 }
 
 @Composable
-private fun Label(title: String, count: Int? = null) {
-    Row(Modifier.padding(horizontal = Edge, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+private fun Label(title: String, count: Int? = null, inset: Dp = Edge) {
+    Row(Modifier.padding(horizontal = inset, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(title.uppercase(), color = Mint, fontSize = 12.sp, letterSpacing = 1.6.sp,
             fontWeight = FontWeight.Bold)
         if (count != null) Text("  $count", color = Muted, fontSize = 12.sp)
@@ -229,13 +255,13 @@ private fun Label(title: String, count: Int? = null) {
 private fun TrackRow(
     track: Track, current: Boolean, saved: Boolean,
     play: (Track) -> Unit, save: (Track) -> Unit,
-    album: Album? = null, number: Int? = null
+    album: Album? = null, number: Int? = null, inset: Dp = Edge
 ) {
     Row(
         Modifier.fillMaxWidth().background(if (current) Mint.copy(alpha = .08f) else Color.Transparent)
             .semantics { selected = current }
             .clickable(onClickLabel = if (current) "Toggle playback" else "Play") { play(track) }
-            .padding(start = Edge, end = 6.dp, top = 8.dp, bottom = 8.dp),
+            .padding(start = inset, end = 6.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (number == null) {

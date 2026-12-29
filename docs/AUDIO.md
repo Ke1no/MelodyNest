@@ -1,6 +1,6 @@
 # Audio sources
 
-The Android app bundles the existing four-second `demo_tone.wav` for the three sample tracks. A sample with no audio URL plays that clip. An unavailable course file reports a playback error and offers retry.
+The APK includes cover art and track information for the four featured albums. Their recordings stay on your machine. For a quick offline playback check, open the Feed menu and select **Play test sound (4s)**. This plays `demo_tone.wav`, also used by the optional mock API. A missing album recording never falls back to this sound.
 
 The local Ktor library reads MP3s directly from disk. It only serves the filenames listed in [playlists.json](../server/src/main/resources/playlists.json). Keep the recordings in a private folder. Do not add them to source control.
 

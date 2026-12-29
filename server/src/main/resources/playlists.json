@@ -9,7 +9,7 @@
         "length": "3:47"
       },
       {
-        "name": "Let`s Meet Now",
+        "name": "Let's Meet Now",
         "lyric": "Gary, Jang Gi-ha",
         "src": "/songs/LeeSSang_Let_s_Meet_Now.mp3",
         "length": "3:34"
@@ -112,6 +112,7 @@
     "songs": [
       {
         "name": "Solo",
+        "artist": "Jennie",
         "lyric": "Jennie",
         "src": "/songs/solo.mp3",
         "length": "2:57"

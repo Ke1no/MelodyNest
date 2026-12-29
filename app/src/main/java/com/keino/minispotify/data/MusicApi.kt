@@ -29,4 +29,4 @@ data class CourseAlbum(
 )
 
 data class CoursePlaylist(val id: Int, val songs: List<CourseSong>)
-data class CourseSong(val name: String, val lyric: String, val src: String, val length: String)
+data class CourseSong(val name: String, val src: String, val length: String, val artist: String? = null)

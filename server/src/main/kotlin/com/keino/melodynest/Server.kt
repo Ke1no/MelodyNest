@@ -15,7 +15,9 @@ import kotlinx.serialization.json.Json
 import java.io.File
 
 @Serializable
-data class Song(val name: String, val lyric: String, val src: String, val length: String)
+data class Song(
+    val name: String, val lyric: String, val src: String, val length: String, val artist: String? = null
+)
 
 @Serializable
 data class Playlist(val id: Int, val songs: List<Song>)

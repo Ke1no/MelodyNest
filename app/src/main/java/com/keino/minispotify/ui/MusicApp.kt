@@ -20,6 +20,7 @@ import androidx.navigation.compose.*
 import com.keino.minispotify.BuildConfig
 import com.keino.minispotify.data.Album
 import com.keino.minispotify.data.Track
+import com.keino.minispotify.data.playerSample
 
 internal val Ink = Color(0xFF0D1515)
 internal val Mint = Color(0xFF92E5BE)
@@ -100,7 +101,8 @@ fun MusicApp(model: MusicViewModel) {
             NavHost(nav, startDestination = "feed", modifier = Modifier.padding(padding).fillMaxSize()) {
                 composable("feed") {
                     Column {
-                        BrandHeader(state, onRefresh = { model.refresh() }, onMock = { model.refresh(mock = true) })
+                        BrandHeader(state, onRefresh = { model.refresh() },
+                            onMock = { model.refresh(mock = true) }, onSample = { play(playerSample) })
                         Feed(state, library, selected, open, play, model::favorite)
                     }
                 }
@@ -124,7 +126,9 @@ fun MusicApp(model: MusicViewModel) {
 }
 
 @Composable
-private fun BrandHeader(state: MusicState, onRefresh: () -> Unit, onMock: () -> Unit) {
+private fun BrandHeader(
+    state: MusicState, onRefresh: () -> Unit, onMock: () -> Unit, onSample: () -> Unit
+) {
     var menu by remember { mutableStateOf(false) }
     Row(
         Modifier.fillMaxWidth().padding(start = Edge, end = 6.dp).heightIn(min = 62.dp),
@@ -140,14 +144,18 @@ private fun BrandHeader(state: MusicState, onRefresh: () -> Unit, onMock: () -> 
             } else {
                 IconButton(onClick = onRefresh) { Icon(Icons.Default.Refresh, "Refresh albums") }
             }
-            Box {
-                IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, "Catalog options") }
-                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                    DropdownMenuItem(
-                        text = { Text("Refresh mock API") }, enabled = !state.loading,
-                        onClick = { menu = false; onMock() }
-                    )
-                }
+        }
+        Box {
+            IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, "Catalog options") }
+            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                DropdownMenuItem(
+                    text = { Text("Play test sound (4s)") },
+                    onClick = { menu = false; onSample() }
+                )
+                if (BuildConfig.DEBUG) DropdownMenuItem(
+                    text = { Text("Refresh mock API") }, enabled = !state.loading,
+                    onClick = { menu = false; onMock() }
+                )
             }
         }
     }

@@ -12,9 +12,9 @@ MelodyNest is a Kotlin Android music player with a local Ktor catalog. Browse al
 
 ## Run the app
 
-Open the repository root in Android Studio with JDK 17 or 21, Android SDK 35 and Build Tools 35.0.0. Run **app** on an API 26+ Android emulator. The bundled demo works offline. Its three sample entries use the same short audio clip.
+Open the repository root in Android Studio with JDK 17 or 21, Android SDK 35 and Build Tools 35.0.0. Run **app** on an API 26+ Android emulator. Even on a first launch offline, Feed and Albums show **Hexagonal**, **Still Fantasy**, **Dangerous** and **Kite**. Browse the four covers and 11 track entries or save favorites without a server.
 
-For the local library, set up [your audio folder](docs/AUDIO.md) and start the server. On Windows double-click [Start-Server.cmd](Start-Server.cmd). On macOS or Linux run `./gradlew :server:run`. The debug build loads the catalog on launch. Tap Refresh on Feed if the server starts later.
+To play your recordings, set up [your audio folder](docs/AUDIO.md) and start the local server. On Windows double-click [Start-Server.cmd](Start-Server.cmd). On macOS or Linux run `./gradlew :server:run`. The debug build loads all seven albums on launch. Tap Refresh on Feed if the server starts later. The same favorites work in both catalogs.
 
 The server listens on `127.0.0.1:18080`. Debug builds use the emulator's `10.0.2.2` host alias. The optional [JSON mock API](mock-api/README.md) is independent of Ktor.
 

@@ -15,9 +15,14 @@ class LibraryScreenTest {
     @Test fun openSavedAlbumAndReturnToLibrary() {
         ui.onNodeWithText("Albums").performClick()
         waitFor(hasScrollToIndexAction())
-        ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Focus Session"))
-        ui.onNodeWithText("Focus Session").performClick()
-        waitFor(hasText("Quiet Study"))
+        val grid = ui.onNode(hasScrollToIndexAction())
+        for (title in listOf("Hexagonal", "Still Fantasy", "Dangerous", "Kite")) {
+            grid.performScrollToNode(hasText(title))
+            ui.onNodeWithText(title).assertIsDisplayed()
+        }
+        grid.performScrollToNode(hasText("Still Fantasy"))
+        ui.onNodeWithText("Still Fantasy").performClick()
+        waitFor(hasText("听妈妈的话"))
         val save = hasContentDescription("Save album to favorites")
         val remove = hasContentDescription("Remove album from favorites")
         val wasSaved = ui.onAllNodes(remove).fetchSemanticsNodes().isNotEmpty()
@@ -27,9 +32,9 @@ class LibraryScreenTest {
         }
         ui.onNodeWithContentDescription("Back").performClick()
         ui.onNodeWithText("Favorites").performClick()
-        waitFor(hasText("Focus Session"))
-        ui.onNodeWithText("Focus Session").performClick()
-        waitFor(hasText("Morning Notes"))
+        waitFor(hasText("Still Fantasy"))
+        ui.onNodeWithText("Still Fantasy").performClick()
+        waitFor(hasText("夜的第七章"))
         ui.onNode(remove).assertExists()
         if (!wasSaved) {
             ui.onNode(remove).performClick()
@@ -37,6 +42,6 @@ class LibraryScreenTest {
         }
         ui.onNodeWithContentDescription("Back").performClick()
         ui.onAllNodesWithText("Favorites").assertCountEquals(2)
-        if (!wasSaved) ui.onNodeWithText("Focus Session").assertDoesNotExist()
+        if (!wasSaved) ui.onNodeWithText("Still Fantasy").assertDoesNotExist()
     }
 }

@@ -1,6 +1,7 @@
 package com.keino.minispotify
 
 import com.keino.minispotify.data.*
+import com.keino.minispotify.ui.MusicState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -13,6 +14,7 @@ import retrofit2.HttpException
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import java.io.File
+import java.io.IOException
 
 class RepositoryTest {
     private val host = MockWebServer().apply { start() }
@@ -22,11 +24,11 @@ class RepositoryTest {
         retrofit.create(MusicApi::class.java), retrofit.create(CourseApi::class.java), TestDao()
     )
     private val album = Album("course-2", "Still Fantasy", "Jay Chou", courseId = 2)
+    private val feed = File("../server/src/main/resources/feed.json").readText()
 
     @After fun close() = host.shutdown()
 
     @Test fun repeatedAlbumsOpenTheRightPlaylistAndShareOneFavorite() = runBlocking {
-        val feed = File("../server/src/main/resources/feed.json").readText()
         host.enqueue(MockResponse().setBody(feed))
         val sections = repo.sections()
         assertEquals("/feed", host.takeRequest().path)
@@ -54,6 +56,8 @@ class RepositoryTest {
     }
 
     @Test fun rejectsWrongAlbumInvalidLengthAndNonCourseAddresses() = runBlocking {
+        host.enqueue(MockResponse().setBody(feed))
+        repo.sections()
         fun song(src: String, duration: String) =
             """{"id":2,"songs":[{"name":"A","lyric":"B","length":"$duration","src":"$src"}]}"""
         val bad = listOf(
@@ -89,10 +93,47 @@ class RepositoryTest {
         assertEquals(good, repo.catalog)
     }
 
-    @Test fun demoTracksPlayWithoutHttp() = runBlocking {
-        val tracks = repo.songs(DemoCatalog.albums.first())
-        assertEquals(2, tracks.size)
+    @Test fun bundledTracksAndFavoritesSurviveConnectingToKtor() = runBlocking {
+        val offline = repo.catalog.albums.single { it.courseId == 2 }
+        val tracks = repo.songs(offline)
+        assertEquals(listOf("夜的第七章", "听妈妈的话", "菊花台"), tracks.map { it.title })
+        assertEquals(listOf(223, 263, 294), tracks.map { it.durationSeconds })
+        repo.setFavorite(offline, true)
+        repo.setFavorite(tracks[1], true)
+        assertEquals(tracks, repo.songs(repo.favoriteAlbums.first().single()))
         assertEquals(0, host.requestCount)
+
+        host.enqueue(MockResponse().setBody(feed))
+        val live = MusicState(sections = repo.sections())
+        assertFalse(live.bundled)
+        assertEquals(7, live.albums.size)
+        assertEquals(repo.catalog.albums, live.albums.take(4))
+        val loaded = live.albums.single { it.id == offline.id }
+        host.enqueue(MockResponse().setBody("""{"id":2,"songs":[{"name":"听妈妈的话","lyric":"Jay Chou",
+            "src":"${COURSE_URL}songs/听妈妈的话.mp3","length":"4:23"}]}"""))
+        assertEquals(repo.favorites.first(), repo.songs(loaded))
+        repo.setFavorite(loaded, false)
+        assertTrue(repo.favoriteAlbums.first().isEmpty())
+    }
+
+    @Test fun olderSavedSampleAlbumsStillOpenWithoutTheMockApi() = runBlocking {
+        val old = Album("focus", "Focus Session", "Demo collection")
+        assertEquals(2, repo.songs(old).size)
+        assertFalse(repo.catalog.albums.contains(old))
+        assertEquals(0, host.requestCount)
+    }
+
+    @Test fun losingKtorKeepsOnlyTheBundledPlaylistsAvailable() = runBlocking {
+        val disconnected = object : CourseApi by retrofit.create(CourseApi::class.java) {
+            override suspend fun playlist(id: Int): CoursePlaylist = throw IOException("Disconnected")
+        }
+        val repository = MusicRepository(retrofit.create(MusicApi::class.java), disconnected, TestDao())
+        host.enqueue(MockResponse().setBody(feed))
+        val albums = MusicState(sections = repository.sections()).albums
+        for (featured in albums.take(4)) {
+            assertEquals(BundledCatalog.songs(featured), repository.songs(featured))
+        }
+        assertTrue(runCatching { repository.songs(albums.last()) }.exceptionOrNull() is IOException)
     }
 }
 

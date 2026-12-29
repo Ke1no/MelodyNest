@@ -18,7 +18,7 @@ adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 adb shell am instrument -w com.keino.minispotify.test/androidx.test.runner.AndroidJUnitRunner
 ```
 
-The standard suite exercises playback and replay using the bundled sample, navigation from a saved album, and a v1 to v2 Room migration in a separate test database.
+The standard suite checks the four album cards, opens Still Fantasy through Favorites, exercises playback with the separate test sound and verifies a v1 to v2 Room migration in a separate test database.
 
 To also verify the local course audio, start [Ktor](AUDIO.md) with all 15 files available and run the opt-in suite.
 
@@ -37,5 +37,7 @@ The extra test checks that each song loads, reports its expected duration, start
 | Start a track and move between tabs | A single player stays above the navigation bar. The current track stays highlighted. |
 | Pause and drag the slider, resume and rotate the device | The player keeps the chosen position. In landscape, the album header and tracks appear side by side. |
 | Press Home and open the app again | Playback is paused. Close removes the bar and the selected row highlight. |
-| Stop Ktor and open a saved course album, then restart Ktor | The header and favorite control remain visible. Try again loads the tracks. |
-| Launch without Ktor | The bundled demo opens. The refresh button reconnects to Ktor when available. |
+| Install with Ktor stopped and the emulator offline | Feed and Albums show Hexagonal, Still Fantasy, Dangerous and Kite with their covers. Still Fantasy lists 夜的第七章, 听妈妈的话 and 菊花台. |
+| Save Still Fantasy and 听妈妈的话 offline, restart, then connect to Ktor and refresh Feed | Albums shows seven unique entries. Both hearts stay filled and the saved song plays from the local folder. |
+| Stop Ktor and reopen a featured album | The track list remains available. Other albums keep their header and offer a retry. |
+| Tap a featured track before connecting, then choose Play test sound (4s) from the Feed menu | The song needs the local library. Only the separate test action plays the bundled audio. |
