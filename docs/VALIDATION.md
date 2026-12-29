@@ -1,11 +1,11 @@
-# Validation
+# Build and emulator checks
 
-Verified on 2026-10-26:
-- GitHub Actions on Ubuntu / JDK 17 completed `./gradlew assembleDebug testDebugUnitTest` successfully.
-- Debug APK uploaded as the `minispotify-debug-apk` workflow artifact.
-- Local mock API returned three tracks and two albums with valid references.
-- Generated demo WAV is four seconds of mono PCM audio.
+[Verify MelodyNest](https://github.com/Ke1no/MelodyNest/actions/workflows/verify.yml) builds the debug APK and runs the JVM tests with JDK 17. [CatalogTest](../app/src/test/java/com/keino/minispotify/CatalogTest.kt) checks track IDs, album references and the conversion between a track and a stored favorite.
 
-[Successful code-build run](https://github.com/Ke1no/MelodyNest/actions/runs/40437934459) — code commit `d905090e992316a212452001f8974e5b8425deca`.
+```sh
+./gradlew assembleDebug testDebugUnitTest
+```
 
-An additional [API 35 emulator preview run](https://github.com/Ke1no/MelodyNest/actions/runs/40437934443) installed the debug APK, launched MainActivity, verified the feed and Favorites labels, and captured `docs/assets/melodynest-feed.png`. This is a launch/visibility smoke check, not full UI instrumentation. No physical-device, audio-focus or persistence instrumentation test was run. Test navigation, favorites after relaunch, playback, pause on backgrounding and mock-server connectivity in Android Studio before treating this as a finished app.
+The [Android preview workflow](https://github.com/Ke1no/MelodyNest/actions/workflows/capture-preview.yml) starts an API 35 emulator. The [capture script](../scripts/capture_preview.py) installs the APK, launches the app, checks the feed and Favorites labels and saves a screenshot. The [README image](assets/melodynest-feed.png) comes from [this emulator run](https://github.com/Ke1no/MelodyNest/actions/runs/40437934443).
+
+The emulator check covers startup and feed visibility. Playback, navigation and favorites persistence across app restarts require separate device testing.

@@ -15,5 +15,5 @@ jobs:
       - run: ./gradlew assembleDebug testDebugUnitTest --stacktrace
       - uses: actions/upload-artifact@v4
         with:
-          name: minispotify-debug-apk
+          name: melodynest-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
