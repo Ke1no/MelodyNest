@@ -15,6 +15,7 @@ import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import java.io.File
 import java.io.IOException
+import java.util.concurrent.TimeUnit
 
 class RepositoryTest {
     private val host = MockWebServer().apply { start() }
@@ -26,12 +27,16 @@ class RepositoryTest {
     private val album = Album("course-2", "Still Fantasy", "Jay Chou", courseId = 2)
     private val feed = File("../server/src/main/resources/feed.json").readText()
 
+    private fun nextPath() = checkNotNull(host.takeRequest(3, TimeUnit.SECONDS)) {
+        "Timed out waiting for the expected catalog request"
+    }.path
+
     @After fun close() = host.shutdown()
 
     @Test fun repeatedAlbumsOpenTheRightPlaylistAndShareOneFavorite() = runBlocking {
         host.enqueue(MockResponse().setBody(feed))
         val sections = repo.sections()
-        assertEquals("/feed", host.takeRequest().path)
+        assertEquals("/feed", nextPath())
         val all = sections.flatMap { it.albums }
         assertEquals(3, sections.size)
         assertEquals(7, all.distinctBy { it.id }.size)
@@ -45,9 +50,15 @@ class RepositoryTest {
             {"name":"菊花台","lyric":"Vincent Fang","src":"${COURSE_URL}songs/菊花台.mp3","length":"4.53"}]}"""
         host.enqueue(MockResponse().setBody(songs))
         val tracks = repo.songs(repeats.last())
-        assertEquals("/playlist/2", host.takeRequest().path)
-        assertEquals(listOf(228, 293), tracks.map { it.durationSeconds })
-        assertEquals(2, tracks.map { it.id }.distinct().size)
+        if (BuildConfig.DEBUG) {
+            assertEquals("/playlist/2", nextPath())
+            assertEquals(listOf(228, 293), tracks.map { it.durationSeconds })
+        } else {
+            // Even if a feed was requested explicitly, release uses the packaged playlist.
+            assertEquals(1, host.requestCount)
+            assertEquals(listOf(223, 263, 294), tracks.map { it.durationSeconds })
+        }
+        assertEquals(tracks.size, tracks.map { it.id }.distinct().size)
         assertTrue(tracks.all { it.audioUrl!!.contains('%') && it.albumId == album.id })
         repo.setFavorite(tracks.first(), true)
         repo.setFavorite(repeats.last(), false)
@@ -56,8 +67,14 @@ class RepositoryTest {
     }
 
     @Test fun rejectsWrongAlbumInvalidLengthAndNonCourseAddresses() = runBlocking {
-        host.enqueue(MockResponse().setBody(feed))
-        repo.sections()
+        val course = retrofit.create(CourseApi::class.java)
+        if (BuildConfig.DEBUG) {
+            host.enqueue(MockResponse().setBody(feed))
+            repo.sections()
+        }
+        // Release never streams from the emulator host. Exercise its response parser directly.
+        suspend fun loadPlaylist() = if (BuildConfig.DEBUG) repo.songs(album)
+            else course.playlist(2).tracksFor(album)
         fun song(src: String, duration: String) =
             """{"id":2,"songs":[{"name":"A","lyric":"B","length":"$duration","src":"$src"}]}"""
         val bad = listOf(
@@ -67,13 +84,13 @@ class RepositoryTest {
         )
         bad.forEach {
             host.enqueue(MockResponse().setBody(it))
-            assertTrue(runCatching { repo.songs(album) }.isFailure)
+            assertTrue(runCatching { loadPlaylist() }.isFailure)
         }
         host.enqueue(MockResponse().setResponseCode(404))
-        val error = runCatching { repo.songs(album) }.exceptionOrNull()
+        val error = runCatching { loadPlaylist() }.exceptionOrNull()
         assertEquals(404, (error as HttpException).code())
         host.enqueue(MockResponse().setBody("""{"id":2,"songs":[]}"""))
-        assertTrue(repo.songs(album).isEmpty())
+        assertTrue(loadPlaylist().isEmpty())
     }
 
     @Test fun badRefreshPreservesThePreviousCatalog() = runBlocking {
@@ -86,8 +103,8 @@ class RepositoryTest {
         enqueue(valid)
         val good = repo.refreshMock()
         assertEquals("Song", good.tracks.single().title)
-        assertEquals("/tracks", host.takeRequest().path)
-        assertEquals("/albums", host.takeRequest().path)
+        assertEquals("/tracks", nextPath())
+        assertEquals("/albums", nextPath())
         enqueue("[]")
         assertTrue(runCatching { repo.refreshMock() }.isFailure)
         assertEquals(good, repo.catalog)
@@ -111,7 +128,9 @@ class RepositoryTest {
         val loaded = live.albums.single { it.id == offline.id }
         host.enqueue(MockResponse().setBody("""{"id":2,"songs":[{"name":"听妈妈的话","lyric":"Jay Chou",
             "src":"${COURSE_URL}songs/听妈妈的话.mp3","length":"4:23"}]}"""))
-        assertEquals(repo.favorites.first(), repo.songs(loaded))
+        val afterConnection = repo.songs(loaded)
+        assertEquals(if (BuildConfig.DEBUG) listOf(tracks[1]) else tracks, afterConnection)
+        assertEquals(repo.favorites.first().single(), afterConnection.single { it.id == tracks[1].id })
         repo.setFavorite(loaded, false)
         assertTrue(repo.favoriteAlbums.first().isEmpty())
     }
@@ -133,7 +152,9 @@ class RepositoryTest {
         for (featured in albums.take(4)) {
             assertEquals(BundledCatalog.songs(featured), repository.songs(featured))
         }
-        assertTrue(runCatching { repository.songs(albums.last()) }.exceptionOrNull() is IOException)
+        val failure = runCatching { repository.songs(albums.last()) }.exceptionOrNull()
+        if (BuildConfig.DEBUG) assertTrue(failure is IOException)
+        else assertTrue(failure is IllegalStateException)
     }
 }
 

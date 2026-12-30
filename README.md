@@ -4,6 +4,10 @@
 
 MelodyNest is a Kotlin Android music player with a local Ktor catalog. Browse album shelves, open a track list and save albums or individual tracks. The same Media3 player stays available across Feed, Albums and Favorites.
 
+**[Download MelodyNest 1.1 APK](https://github.com/Ke1no/MelodyNest/releases/download/v1.1/MelodyNest-1.1.apk)** for Android 8.0 or newer. [Release notes](https://github.com/Ke1no/MelodyNest/releases/tag/v1.1)
+
+The signed APK lets you browse four albums and save favorites offline. To try playback, open **Feed → ⋮ → Play test sound (4s)**. Full songs require the debug build and your own [local audio library](docs/AUDIO.md).
+
 [Windows 中文启动说明](START-HERE.md) · [Architecture](docs/ARCHITECTURE.md) · [Verification](docs/VALIDATION.md) · [Audio setup](docs/AUDIO.md)
 
 <p align="center">
@@ -21,7 +25,7 @@ The server listens on `127.0.0.1:18080`. Debug builds use the emulator's `10.0.2
 ## Build and check
 
 ```sh
-./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug :server:test
+./gradlew :app:assembleDebug :app:testDebugUnitTest :app:testReleaseUnitTest :app:lintDebug :server:test
 ```
 
 On Windows use `.\gradlew.bat`. The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`.
